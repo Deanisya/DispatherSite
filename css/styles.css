@@ -474,6 +474,10 @@ p {
   gap: 0.75rem;
 }
 
+.hero__cta-try {
+  display: none;
+}
+
 .hero__visual {
   animation: floatIn 0.9s ease both;
 }
@@ -2426,6 +2430,25 @@ body.nav-open {
 
   .site-header .btn--primary {
     display: none;
+  }
+
+  /* Mobile hero CTAs: one solid primary, two outlines — less visual noise */
+  .hero__cta-try {
+    display: inline-flex;
+    order: -2;
+  }
+
+  .hero__cta-demo {
+    order: -1;
+    color: var(--hd-blue-700);
+    background: #fff;
+    border-color: var(--hd-blue-200);
+    box-shadow: none;
+  }
+
+  .hero__cta-demo:hover {
+    background: #fff;
+    box-shadow: none;
   }
 
   .brand__mark {
