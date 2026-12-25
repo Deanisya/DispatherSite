@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API v1 — БотДиспетчер</title>
+    <meta
+      name="description"
+      content="API v1 БотДиспетчер: авторизация X-Api-Key, GET /me, GET /buildings, POST /service-requests. Параметры, примеры cURL и JSON, Idempotency-Key и коды ошибок."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="public/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/rules.css" />
+    <link rel="stylesheet" href="css/api.css" />
+    <!-- Yandex.Metrika counter -->
+    <script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=112716961', 'ym');
+
+    ym(112716961, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+    </script>
+    <noscript><div><img src="https://mc.yandex.ru/watch/112716961" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  </head>
+  <body class="page-rules page-api">
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="БотДиспетчер">
+          <span class="brand__mark" aria-hidden="true">
+            <img src="public/favicon.svg" width="36" height="36" alt="" />
+          </span>
+          <span class="brand__text">Бот<span>Диспетчер</span></span>
+        </a>
+
+        <nav class="nav" id="nav" aria-label="Основная навигация">
+          <a href="index.html">Главная</a>
+          <a href="about.html">О компании</a>
+          <a href="rules.html">Правила чата</a>
+          <a href="privacy-policy.html">Политика ПД</a>
+          <a href="user-agreement.html">Соглашение</a>
+          <a href="api.html" aria-current="page">API</a>
+          <button
+            type="button"
+            class="btn btn--primary nav__cta"
+            data-lead-open
+            data-tariff="trial"
+          >
+            Попробовать
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="btn btn--primary"
+            data-lead-open
+            data-tariff="trial"
+          >
+            Попробовать
+          </button>
+          <button
+            class="nav-toggle"
+            id="navToggle"
+            type="button"
+            aria-label="Меню"
+            aria-expanded="false"
+          >
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="rules-shell" id="main-content">
+      <div class="rules-shell__inner">
+        <aside class="rules-rail" aria-label="На этой странице">
+          <p class="rules-rail__title">Содержание</p>
+          <nav class="rules-rail__nav">
+            <a href="#connect">Авторизация</a>
+            <a href="#check">GET /me</a>
+            <a href="#buildings">GET /buildings</a>
+            <a href="#create">POST /service-requests</a>
+            <a href="#idempotency">Idempotency-Key</a>
+            <a href="#limits">Лимиты и ошибки</a>
+          </nav>
+        </aside>
+        <article class="rules-content">
+          <header class="rules-content__header">
+            <h1>API v1</h1>
+            <p class="rules-content__lead">Создание заявок и получение справочника домов. Формат запросов и ответов — JSON.</p>
+          </header>
+
+          <section class="rules-section" id="connect">
+            <h2>Авторизация</h2>
+            <p>Базовый URL:</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>Базовый адрес</span><button type="button" class="api-copy" data-copy-target="api-example-1" aria-label="Скопировать базовый адрес">Копировать</button></div><pre id="api-example-1" tabindex="0" aria-label="Базовый адрес"><code>https://domcrm.tech/api/public/v1</code></pre></div>
+            <p>Каждый запрос требует заголовок <code>X-Api-Key</code>. Ключ выдаёт администратор платформы; один действующий ключ на УК. Компания определяется по ключу. JWT, cookie и ключ в URL или теле запроса не заменяют этот заголовок.</p>
+            <p>Доступны только дома своей УК. Компания должна быть активна; создание заявок требует соответствующего тарифного права.</p>
+            <p>Полный ключ возвращается однократно при выдаче или замене. Ключ хранится на сервере интеграции. При замене старый ключ перестаёт действовать; после отключения ключа запросы возвращают <code>401</code>.</p>
+            <div class="api-table-wrap" role="region" aria-label="Таблица: Маршруты API" tabindex="0"><table><thead><tr><th scope="col">Метод</th><th scope="col">Маршрут</th><th scope="col">Назначение</th></tr></thead><tbody><tr><td>GET</td><td><code>/me</code></td><td>Проверить ключ и определить УК</td></tr><tr><td>GET</td><td><code>/buildings</code></td><td>Получить доступные дома</td></tr><tr><td>POST</td><td><code>/service-requests</code></td><td>Создать заявку</td></tr></tbody></table></div>
+          </section>
+
+          <section class="rules-section" id="check">
+            <h2>GET /me</h2>
+            <p>Проверка ключа. Ответ содержит идентификатор УК.</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>cURL</span><button type="button" class="api-copy" data-copy-target="api-example-2" aria-label="Скопировать пример cURL">Копировать</button></div><pre id="api-example-2" tabindex="0" aria-label="cURL"><code>curl &#39;https://domcrm.tech/api/public/v1/me&#39; \
+  -H &#39;X-Api-Key: &lt;API_KEY&gt;&#39;</code></pre></div>
+            <p>Ответ: <code>200 OK</code>.</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>JSON</span><button type="button" class="api-copy" data-copy-target="api-example-3" aria-label="Скопировать JSON">Копировать</button></div><pre id="api-example-3" tabindex="0" aria-label="JSON"><code>{
+  &quot;companyId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;
+}</code></pre></div>
+            <p><code>&lt;API_KEY&gt;</code> — ключ УК. UUID, адреса, номера и даты в примерах условные.</p>
+          </section>
+
+          <section class="rules-section" id="buildings">
+            <h2>GET /buildings</h2>
+            <p>Список доступных домов. Поля дома: <code>id</code> и <code>address</code>.</p>
+            <div class="api-table-wrap" role="region" aria-label="Таблица: Справочник домов" tabindex="0"><table><thead><tr><th scope="col">Параметр</th><th scope="col">Описание</th></tr></thead><tbody><tr><td><code>page</code></td><td>Номер страницы от 1 до 1 000 000; по умолчанию 1</td></tr><tr><td><code>pageSize</code></td><td>Число домов на странице от 1 до 100; по умолчанию 20</td></tr><tr><td><code>search</code></td><td>Поисковая строка до 100 символов: адрес, название, город или номер дома</td></tr></tbody></table></div>
+            <div class="api-code"><div class="api-code__toolbar"><span>cURL</span><button type="button" class="api-copy" data-copy-target="api-example-4" aria-label="Скопировать пример cURL">Копировать</button></div><pre id="api-example-4" tabindex="0" aria-label="cURL"><code>curl &#39;https://domcrm.tech/api/public/v1/buildings?page=1&amp;pageSize=20&#39; \
+  -H &#39;X-Api-Key: &lt;API_KEY&gt;&#39;</code></pre></div>
+            <p>Ответ: <code>200 OK</code>.</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>JSON</span><button type="button" class="api-copy" data-copy-target="api-example-5" aria-label="Скопировать JSON">Копировать</button></div><pre id="api-example-5" tabindex="0" aria-label="JSON"><code>{
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: &quot;00000000-0000-4000-8000-000000000021&quot;,
+      &quot;address&quot;: &quot;г. Ижевск, ул. Ленина, 1&quot;
+    }
+  ],
+  &quot;total&quot;: 1,
+  &quot;page&quot;: 1,
+  &quot;pageSize&quot;: 20
+}</code></pre></div>
+            <p><code>data[].id</code> передаётся в <code>buildingId</code> при создании заявки. Пустой результат: <code>data: []</code>, <code>total: 0</code>.</p>
+          </section>
+
+          <section class="rules-section" id="create">
+            <h2>POST /service-requests</h2>
+            <p>Обязательные заголовки: <code>X-Api-Key</code>, <code>Content-Type: application/json</code>, <code>Idempotency-Key</code>.</p>
+            <div class="api-table-wrap" role="region" aria-label="Таблица: Создание заявки" tabindex="0"><table><thead><tr><th scope="col">Поле</th><th scope="col">Обязательно</th><th scope="col">Описание</th></tr></thead><tbody><tr><td><code>title</code></td><td>Да</td><td>Название заявки, от 3 до 200 символов</td></tr><tr><td><code>buildingId</code></td><td>Да</td><td>UUID дома из справочника</td></tr><tr><td><code>description</code></td><td>Нет</td><td>Описание проблемы, до 2000 символов</td></tr><tr><td><code>priority</code></td><td>Нет</td><td><code>LOW</code> — низкий, <code>MEDIUM</code> — средний, <code>HIGH</code> — высокий, <code>CRITICAL</code> — критический; по умолчанию <code>MEDIUM</code></td></tr><tr><td><code>category</code></td><td>Нет</td><td>Категория, до 80 символов</td></tr><tr><td><code>residentName</code></td><td>Нет</td><td>Имя жителя, до 160 символов</td></tr><tr><td><code>residentPhone</code></td><td>Нет</td><td>Телефон жителя, до 40 символов</td></tr><tr><td><code>apartmentLabel</code></td><td>Нет</td><td>Квартира или помещение, до 80 символов</td></tr></tbody></table></div>
+            <p>Все поля тела — строки. Пробелы по краям удаляются. <code>null</code>, числа вместо строк и неизвестные поля возвращают <code>400</code>.</p>
+            <p><code>buildingId</code> — UUID дома из <code>GET /buildings</code>. <code>Idempotency-Key</code> — уникальный идентификатор операции; для повторов используется прежнее значение.</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>cURL</span><button type="button" class="api-copy" data-copy-target="api-example-6" aria-label="Скопировать пример cURL">Копировать</button></div><pre id="api-example-6" tabindex="0" aria-label="cURL"><code>curl &#39;https://domcrm.tech/api/public/v1/service-requests&#39; \
+  -X POST \
+  -H &#39;X-Api-Key: &lt;API_KEY&gt;&#39; \
+  -H &#39;Content-Type: application/json&#39; \
+  -H &#39;Idempotency-Key: 7bcbe25d-a97a-433f-b862-c98af17207bb&#39; \
+  --data &#39;{
+    &quot;title&quot;: &quot;Не работает освещение в подъезде&quot;,
+    &quot;description&quot;: &quot;На втором этаже не горит свет&quot;,
+    &quot;buildingId&quot;: &quot;00000000-0000-4000-8000-000000000021&quot;,
+    &quot;priority&quot;: &quot;MEDIUM&quot;,
+    &quot;category&quot;: &quot;Электрика&quot;,
+    &quot;residentName&quot;: &quot;Иван&quot;,
+    &quot;residentPhone&quot;: &quot;+79990000000&quot;,
+    &quot;apartmentLabel&quot;: &quot;15&quot;
+  }&#39;</code></pre></div>
+            <p>Ответ при создании: <code>201 Created</code>.</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>JSON</span><button type="button" class="api-copy" data-copy-target="api-example-7" aria-label="Скопировать JSON">Копировать</button></div><pre id="api-example-7" tabindex="0" aria-label="JSON"><code>{
+  &quot;id&quot;: &quot;00000000-0000-4000-8000-000000000031&quot;,
+  &quot;number&quot;: 10259,
+  &quot;status&quot;: &quot;NEW&quot;,
+  &quot;source&quot;: &quot;API&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-26T10:00:00.000Z&quot;
+}</code></pre></div>
+            <p>Компания определяется по API-ключу. Начальный статус — <code>NEW</code>, источник — <code>API</code>. Клиент не задаёт компанию, автора, исполнителя, номер, статус и дату создания.</p>
+          </section>
+
+          <section class="rules-section" id="idempotency">
+            <h2>Idempotency-Key</h2>
+            <p>Обязательный заголовок <code>POST /service-requests</code>. Значение уникально в пределах УК, общее для всех её интеграций. Рекомендуемый формат — UUID.</p>
+            <p>Длина: 1–128 ASCII-символов. Первый символ — латинская буква или цифра; далее также допустимы <code>.</code>, <code>_</code>, <code>:</code>, <code>-</code>. Регистр значим.</p>
+            <div class="api-table-wrap" role="region" aria-label="Таблица: Повторы запросов" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Условие</th><th scope="col">Результат</th></tr></thead>
+                <tbody>
+                  <tr><td>Первая отправка</td><td><code>201</code>, новая заявка</td></tr>
+                  <tr><td>Тот же ключ и данные</td><td><code>200</code>, исходный ответ, заголовок <code>Idempotency-Replayed: true</code></td></tr>
+                  <tr><td>Тот же ключ, другие данные</td><td><code>409 IDEMPOTENCY_KEY_REUSED</code></td></tr>
+                  <tr><td>Исходная заявка удалена</td><td><code>409 REQUEST_REMOVED</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Сравниваются нормализованные данные: пробелы по краям строк удаляются, регистр UUID и порядок полей не учитываются. Пропущенный <code>priority</code> равен <code>MEDIUM</code>; пустые необязательные текстовые поля равны отсутствующим.</p>
+            <p>После таймаута, обрыва связи или <code>503</code> повторяются те же данные с прежним ключом операции. Параллельные повторы не создают дополнительные заявки. Замена или повторная выдача API-ключа УК сохраняет историю операций.</p>
+            <p>Повтор возвращает результат первоначального создания, включая исходный статус. Последующие изменения заявки в CRM этот ответ не меняют.</p>
+          </section>
+
+          <section class="rules-section" id="limits">
+            <h2>Лимиты и ошибки</h2>
+            <p>Лимиты по умолчанию на УК: <code>120</code> GET-запросов и <code>60</code> POST-запросов в минуту. Повторы POST учитываются. Счётчики общие для интеграций УК и не сбрасываются при замене ключа.</p>
+            <div class="api-table-wrap" role="region" aria-label="Таблица: Лимиты и ошибки" tabindex="0"><table><thead><tr><th scope="col">HTTP-код</th><th scope="col">Значение</th></tr></thead><tbody><tr><td><code>400</code></td><td>Неверные поля, параметры или <code>Idempotency-Key</code></td></tr><tr><td><code>401</code></td><td>Нет действующего API-ключа или компания отключена</td></tr><tr><td><code>403</code></td><td>Действующие права или тариф не разрешают операцию</td></tr><tr><td><code>404</code></td><td>Дом или заявка недоступны</td></tr><tr><td><code>409</code></td><td>Конфликт данных операции либо исходная заявка удалена</td></tr><tr><td><code>429</code></td><td>Лимит превышен; повторите запрос через число секунд из заголовка <code>Retry-After</code></td></tr><tr><td><code>503</code></td><td>Сервис временно недоступен; повторите запрос позднее</td></tr></tbody></table></div>
+            <p>Пример ошибки <code>409</code>:</p>
+            <div class="api-code"><div class="api-code__toolbar"><span>JSON</span><button type="button" class="api-copy" data-copy-target="api-example-8" aria-label="Скопировать JSON">Копировать</button></div><pre id="api-example-8" tabindex="0" aria-label="JSON"><code>{
+  "statusCode": 409,
+  "message": "Idempotency-Key уже использован с другими данными",
+  "error": "ConflictException",
+  "path": "/api/public/v1/service-requests",
+  "timestamp": "2026-12-26T10:00:00.000Z",
+  "code": "IDEMPOTENCY_KEY_REUSED"
+}</code></pre></div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="api-footer">
+      <div class="container api-footer__inner">
+        <span>БотДиспетчер · API v1</span>
+        <nav aria-label="Ссылки документации">
+          <a href="https://domcrm.tech" target="_blank" rel="noopener">CRM</a>
+          <a href="mailto:botdispatcher@mail.ru">Техподдержка</a>
+          <a href="user-agreement.html">Соглашение</a>
+        </nav>
+      </div>
+    </footer>
+
+    <div class="lead-modal" id="leadModal" hidden>
+      <div class="lead-modal__backdrop" data-lead-close></div>
+      <div
+        class="lead-modal__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leadModalTitle"
+      >
+        <button
+          type="button"
+          class="lead-modal__close"
+          data-lead-close
+          aria-label="Закрыть"
+        >
+          ×
+        </button>
+
+        <div class="lead-modal__view" data-lead-view="form">
+          <p class="eyebrow">Заявка на тариф</p>
+          <h2 id="leadModalTitle">Оставьте контакты</h2>
+          <p class="lead-modal__lead">
+            Выбранный план:
+            <strong data-lead-tariff-label>Пробный период</strong>
+          </p>
+          <form class="lead-form" id="leadForm" novalidate>
+            <label class="lead-field">
+              <span>Имя</span>
+              <input
+                type="text"
+                name="name"
+                id="leadName"
+                autocomplete="name"
+                required
+              />
+              <em class="lead-field__error" data-error-for="name" hidden></em>
+            </label>
+            <label class="lead-field">
+              <span>Телефон</span>
+              <input
+                type="tel"
+                name="phone"
+                id="leadPhone"
+                autocomplete="tel"
+                required
+              />
+              <em class="lead-field__error" data-error-for="phone" hidden></em>
+            </label>
+            <label class="lead-field">
+              <span>Компания</span>
+              <input
+                type="text"
+                name="company"
+                id="leadCompany"
+                autocomplete="organization"
+              />
+            </label>
+            <label class="lead-field">
+              <span>Email</span>
+              <input
+                type="email"
+                name="email"
+                id="leadEmail"
+                autocomplete="email"
+                required
+              />
+              <em class="lead-field__error" data-error-for="email" hidden></em>
+            </label>
+
+            <button type="submit" class="btn btn--primary lead-form__submit">
+              Отправить заявку
+            </button>
+            <p class="lead-form__privacy">
+              Отправляя заявку, вы соглашаетесь с
+              <a href="privacy-policy.html">Политикой обработки ПД</a>
+              и
+              <a href="user-agreement.html">Пользовательским соглашением</a>.
+            </p>
+          </form>
+        </div>
+
+        <div class="lead-modal__view" data-lead-view="success" hidden>
+          <div class="lead-success">
+            <div class="lead-success__icon" aria-hidden="true">✓</div>
+            <h2>Заявка принята</h2>
+            <p>
+              Спасибо! Мы получили ваши контакты по тарифу
+              <strong id="leadSuccessTariff"></strong>.
+            </p>
+            <button type="button" class="btn btn--primary" data-lead-close>
+              Хорошо
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/rules.js"></script>
+    <script src="js/api.js"></script>
+  </body>
+</html>
